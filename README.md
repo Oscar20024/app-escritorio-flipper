@@ -10,6 +10,8 @@ App de escritorio (Windows) para el **Flipper Zero** conectado por **cable USB**
 | **Consola** | La **consola de comandos completa** del Flipper (`help`, `subghz`, `ir`, `nfc`, `rfid`, `gpio`, `led`, `storage`, `loader`…), con historial y Ctrl+C. |
 | **Internet** | Puente de internet: la app **Puente Internet** del Flipper pide páginas y la PC las descarga con su conexión. También manda mensajes a la pantalla del Flipper y permite probar una URL. |
 
+> ⚠️ **Antes de usar el puente de internet, lee [PROBLEMAS-Y-REQUISITOS.md](PROBLEMAS-Y-REQUISITOS.md).** La app del Flipper (`internet_bridge.fap`) debe compilarse para el mismo firmware que tiene el Flipper (hoy: Momentum mntm‑012, API 87.1). Ahí también están los requisitos para la app del celular y todos los problemas que ya se resolvieron.
+
 ## Cómo funciona
 
 - Por USB el Flipper expone un puerto serie (COM). La app lo abre con la **Web Serial API** de Electron, así que no hace falta instalar drivers ni compilar módulos nativos.
@@ -64,10 +66,12 @@ npm test            # enlace USB (consola, cambio a RPC, reconexión) contra un 
 
 1. Conecta el Flipper por USB y desbloquéalo. **Cierra qFlipper** y lab.flipper.net, porque solo un programa puede usar el puerto a la vez.
 2. Abre la app y presiona **Conectar**. Si hay varios puertos COM y no reconoce el Flipper, te pide elegir uno.
-3. **Internet:** instala `internet_bridge.fap` (botón *Instalar/actualizar .fap desde la PC*, o con `ufbt launch` desde `app-flipper/internet_bridge`) y toca **Abrir puente en el Flipper**. La app del Flipper es la misma que con el celular, así que sus mensajes en pantalla dicen "celular", pero funciona igual con la PC.
+3. **Internet:** compila `internet_bridge.fap` para el firmware de tu Flipper (ver [PROBLEMAS-Y-REQUISITOS.md](PROBLEMAS-Y-REQUISITOS.md)) y elígela una vez con *Instalar/actualizar .fap desde la PC*. Con el interruptor **Automático** activado, al conectar el Flipper la app instala o actualiza la `.fap` sola y abre el puente.
+
+La app se conecta sola al abrirla y cada vez que enchufas el Flipper. Si el Flipper deja de responder, reconecta sola.
 
 ## Límites conocidos
 
 - Solo USB. Bluetooth desde la PC no está incluido; se podría agregar como otro `Transport`.
 - Eliminar en el Flipper es permanente.
-- Probado con un Flipper simulado; falta la prueba con tu Flipper real.
+- Probado con un Flipper real con firmware Momentum mntm‑012 (puente de internet funcionando).
