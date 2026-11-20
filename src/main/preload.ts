@@ -26,6 +26,7 @@ const api = {
   stat: (p: string) => invoke<LocalStat>('fs:stat', p),
   walk: (p: string) => invoke<LocalEntry[]>('fs:walk', p),
   readFile: (p: string) => invoke<Uint8Array>('fs:readFile', p),
+  md5: (p: string) => invoke<string>('fs:md5', p),
   writeFile: (p: string, data: Uint8Array) => invoke<void>('fs:writeFile', p, data),
   mkdir: (p: string) => invoke<void>('fs:mkdir', p),
   join: (...parts: string[]) => invoke<string>('path:join', parts),

@@ -59,6 +59,23 @@ function latin1(bytes: Uint8Array): string {
 
 type Waiter = { check: () => boolean; done: () => void };
 
+/** Espera una promesa como máximo ms milisegundos; nunca lanza error. */
+function withTimeout(promise: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    promise.then(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+    );
+  });
+}
+
 export class SerialLink {
   mode: LinkMode = 'cli';
 
@@ -186,25 +203,28 @@ export class SerialLink {
   async close(): Promise<void> {
     if (this.mode === 'closed') return;
     this.closing = true;
-    await this.writeChain;
+    // Dar un momento a lo que se está enviando, pero nunca quedarse esperando.
+    await withTimeout(this.writeChain, 1000);
     await this.release();
-    await this.done.catch(() => undefined);
+    await withTimeout(this.done, 2000);
     this.finish(undefined);
   }
 
   private async release(): Promise<void> {
-    await this.reader.cancel().catch(() => undefined);
+    await withTimeout(this.reader.cancel(), 1000);
     try {
       this.reader.releaseLock();
     } catch {
       // ya liberado
     }
+    // abort() descarta escrituras trabadas; releaseLock() solo no las cancela.
+    await withTimeout(this.writer.abort(), 1000);
     try {
       this.writer.releaseLock();
     } catch {
       // ya liberado
     }
-    await this.port.close().catch(() => undefined);
+    await withTimeout(this.port.close(), 2000);
   }
 
   // ---------------- Lectura ----------------

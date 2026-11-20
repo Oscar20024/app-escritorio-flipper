@@ -1,4 +1,5 @@
 import { BRIDGE_FAP_PATH, InternetBridge, fetchForFlipper, normalizeUrl } from '../../shared/bridge/InternetBridge';
+import { getAutoBridge, getFapPath, installFap, setAutoBridge } from '../connection';
 import { button, card, h, mount, muted, toast } from '../dom';
 import { getState } from '../store';
 import { notAvailable } from './common';
@@ -14,9 +15,16 @@ export class InternetTab {
   private sendBtn: HTMLButtonElement;
   private testUrl = h('input', { class: 'input mono', placeholder: 'wttr.in/Bogota?format=3', value: 'wttr.in/Bogota?format=3' });
   private testOut = h('pre', { class: 'output' }, 'Aquí ves exactamente lo que recibiría el Flipper.');
+  private autoCheck = h('input', { type: 'checkbox', checked: getAutoBridge() });
+  private fapInfo = h('p', { class: 'muted' });
+  private openBtn = button('Abrir puente en el Flipper', () => this.guard(async (b) => b.launch()));
   private body: HTMLElement;
 
   constructor() {
+    this.autoCheck.addEventListener('change', () => {
+      setAutoBridge(this.autoCheck.checked);
+      toast(this.autoCheck.checked ? 'El puente se abrirá solo al conectar el Flipper.' : 'Puente automático desactivado.', 'info');
+    });
     this.sendBtn = button('Enviar', () => this.sendMessage(), 'primary', { small: true });
     this.message.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') void this.sendMessage();
@@ -43,11 +51,12 @@ export class InternetTab {
           h(
             'div',
             { class: 'toolbar' },
-            button('Abrir puente en el Flipper', () => this.guard(async (b) => b.launch())),
+            this.openBtn,
             button('Cerrar', () => this.guard(async (b) => b.close()), 'secondary'),
             button('Instalar/actualizar .fap desde la PC', () => this.installFap(), 'secondary'),
           ),
-          muted(`La app del Flipper se instala en ${BRIDGE_FAP_PATH}. Se compila desde la carpeta app-flipper/ del proyecto.`),
+          h('label', { class: 'check' }, this.autoCheck, ' Automático: al conectar el Flipper, instalar/actualizar la app y abrir el puente'),
+          this.fapInfo,
         ),
         card(
           h('h3', null, 'Mensaje a la pantalla del Flipper'),
@@ -80,6 +89,7 @@ export class InternetTab {
       return;
     }
     const bridge = this.bridge;
+    this.renderFapInfo();
     this.unsubscribe = bridge.subscribe(() => this.renderBridge());
     mount(this.el, this.body);
     this.renderBridge();
@@ -91,6 +101,8 @@ export class InternetTab {
     this.statusDot.className = `dot ${b.appRunning ? 'dot-ok' : ''}`;
     this.statusText.textContent = b.appRunning ? 'Puente activo en el Flipper' : 'Puente cerrado';
     this.sendBtn.disabled = !b.appRunning;
+    this.openBtn.disabled = b.appRunning || b.launching;
+    this.openBtn.textContent = b.launching ? 'Abriendo…' : b.appRunning ? 'Puente abierto' : 'Abrir puente en el Flipper';
     mount(
       this.log,
       b.log.length
@@ -105,6 +117,13 @@ export class InternetTab {
           )
         : muted('Sin actividad todavía.'),
     );
+  }
+
+  private renderFapInfo() {
+    const path = getFapPath();
+    this.fapInfo.textContent = path
+      ? `App del Flipper: ${path} (se copia a ${BRIDGE_FAP_PATH} cuando cambia).`
+      : `La app del Flipper se instala en ${BRIDGE_FAP_PATH}. Elígela una vez con el botón de arriba (app-flipper/internet_bridge/dist/internet_bridge.fap).`;
   }
 
   private async guard(fn: (b: InternetBridge) => Promise<void>) {
@@ -132,11 +151,9 @@ export class InternetTab {
     const [file] = await window.pc.openFiles([{ name: 'App de Flipper', extensions: ['fap'] }]);
     if (!file) return;
     try {
-      const data = await window.pc.readFile(file);
-      await api.mkdir('/ext/apps').catch(() => undefined);
-      await api.mkdir('/ext/apps/Tools').catch(() => undefined);
-      await api.write(BRIDGE_FAP_PATH, data);
-      toast('App instalada en el Flipper. Ya puedes abrir el puente.', 'ok');
+      await installFap(api, file);
+      this.renderFapInfo();
+      toast('App instalada en el Flipper. La próxima vez se actualizará sola si la recompilas.', 'ok', 6000);
     } catch (e) {
       toast((e as Error).message, 'error', 7000);
     }

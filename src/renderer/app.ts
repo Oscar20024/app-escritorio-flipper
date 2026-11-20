@@ -1,4 +1,4 @@
-import { connect, disconnect } from './connection';
+import { connect, disconnect, watchUsb } from './connection';
 import { button, chooseOne, h, mount } from './dom';
 import { getState, subscribe } from './store';
 import { ConsoleTab } from './tabs/console';
@@ -107,3 +107,4 @@ document.body.append(
 subscribe(render);
 selectTab('home');
 render();
+watchUsb();

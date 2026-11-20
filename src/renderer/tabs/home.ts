@@ -7,6 +7,8 @@ const INFO_ROWS: Array<[string, string[]]> = [
   ['Modelo', ['hardware_model', 'hardware.model']],
   ['Firmware', ['firmware_version', 'firmware.version']],
   ['Rama', ['firmware_branch', 'firmware.branch.name']],
+  ['Origen', ['firmware_origin_fork', 'firmware.origin.fork']],
+  ['API', ['firmware_api_major', 'firmware.api.major']],
   ['Compilado', ['firmware_build_date', 'firmware.build.date']],
   ['Protocolo RPC', ['protobuf_version_major', 'protobuf.version.major']],
   ['Batería', ['charge_level', 'charge.level']],
@@ -57,6 +59,10 @@ export function renderHome(root: HTMLElement) {
     let value = pick(keys);
     if (value && label === 'Batería') value = `${value} %`;
     if (value && label === 'Voltaje') value = `${(Number(value) / 1000).toFixed(2)} V`;
+    if (value && label === 'API') {
+      const minor = pick(['firmware_api_minor', 'firmware.api.minor']);
+      value = `${value}.${minor ?? '?'} (la app del Flipper se compiló para 88.2)`;
+    }
     return value ? h('tr', null, h('td', { class: 'muted' }, label), h('td', null, value)) : null;
   });
 

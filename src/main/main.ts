@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu, app, dialog, ipcMain, net, session, shell } from 'electron';
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -176,6 +177,8 @@ function setupFiles() {
   ipcMain.handle('fs:walk', async (_e, p: unknown) => walk(requireString(p)));
 
   ipcMain.handle('fs:readFile', async (_e, p: unknown) => new Uint8Array(await fs.readFile(requireString(p))));
+
+  ipcMain.handle('fs:md5', async (_e, p: unknown) => createHash('md5').update(await fs.readFile(requireString(p))).digest('hex'));
 
   ipcMain.handle('fs:writeFile', async (_e, p: unknown, data: unknown) => {
     const full = requireString(p);

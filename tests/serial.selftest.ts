@@ -14,7 +14,7 @@ const dec = new TextDecoder();
 const STOP = Uint8Array.from([0x03, 0x9a, 0x01, 0x00]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type FakeOptions = { bannerOnOpen?: boolean; startInRpc?: boolean; rpcGreeting?: Uint8Array };
+type FakeOptions = { bannerOnOpen?: boolean; startInRpc?: boolean; rpcGreeting?: Uint8Array; stuckInRpc?: boolean };
 
 class FakeFlipperPort implements PortLike {
   readable: ReadableStream<Uint8Array> | null = null;
@@ -57,7 +57,8 @@ class FakeFlipperPort implements PortLike {
     this.controller.error(new Error('device lost'));
   }
 
-  private onWrite(chunk: Uint8Array) {
+  private onWrite(chunk: Uint8Array): void | Promise<void> {
+    if (this.mode === 'rpc' && this.opts.stuckInRpc) return new Promise<void>(() => undefined); // el Flipper deja de leer
     if (this.mode === 'rpc') {
       if (chunk.length === STOP.length && chunk.every((b, i) => b === STOP[i])) {
         this.mode = 'cli';
@@ -211,6 +212,21 @@ async function main() {
     assert.equal(link.mode, 'rpc');
     await link.close();
     console.log('✔ eco partido letra por letra');
+  }
+
+  // 8. El Flipper deja de leer (escritura trabada): cerrar no se queda colgado.
+  {
+    const port = new FakeFlipperPort({ bannerOnOpen: true, stuckInRpc: true });
+    const link = await SerialLink.open(port);
+    const transport = await link.startRpc();
+    void transport.write(Uint8Array.from([1, 2, 3])).catch(() => undefined); // nunca termina
+    const started = Date.now();
+    await link.close();
+    const ms = Date.now() - started;
+    assert.equal(link.mode, 'closed');
+    assert.equal(port.closed, true);
+    assert.ok(ms < 5000, `cerró en ${ms} ms`);
+    console.log(`✔ escritura trabada: la conexión se cierra igual (${ms} ms)`);
   }
 
   console.log('\nTodas las pruebas del enlace USB pasaron.');
