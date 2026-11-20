@@ -1,0 +1,56 @@
+{
+  "name": "flipper-puente-pc",
+  "productName": "Flipper Puente PC",
+  "version": "1.0.0",
+  "description": "App de escritorio para el Flipper Zero por USB: archivos y carpetas, control, consola e internet compartido.",
+  "author": "Oscar",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx tests/serial.selftest.ts",
+    "dist": "node build.mjs && electron-builder --win nsis portable",
+    "dist:dir": "node build.mjs && electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "buffer": "^6.0.3",
+    "electron": "^45.3.3",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "protobufjs": "^8.8.1",
+    "tsx": "^4.23.12",
+    "typescript": "~6.0.3"
+  },
+  "build": {
+    "appId": "com.oscar.flipperpuente.pc",
+    "productName": "Flipper Puente PC",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Flipper Puente PC"
+    },
+    "portable": {
+      "artifactName": "FlipperPuentePC-${version}-portable.exe"
+    }
+  }
+}
